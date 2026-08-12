@@ -17,10 +17,23 @@ fn parse_args() -> Result<Config, String> {
             "--host" => {
                 host = args.next().ok_or("--host requires a value")?;
             }
+            "--aof" => {
+                let raw = args.next().ok_or("--aof requires a file path")?;
+                config.aof_path = Some(raw.into());
+            }
+            "--snapshot" => {
+                let raw = args.next().ok_or("--snapshot requires a file path")?;
+                config.snapshot_path = Some(raw.into());
+            }
             "--help" | "-h" => {
                 println!(
                     "rudis-server — a Redis-compatible in-memory key-value store\n\n\
-                     USAGE: rudis-server [--host <addr>] [--port <port>]"
+                     USAGE: rudis-server [OPTIONS]\n\n\
+                     OPTIONS:\n\
+                     \x20   --host <addr>       bind address        [default: 127.0.0.1]\n\
+                     \x20   --port <port>       bind port           [default: 6379]\n\
+                     \x20   --aof <path>        enable append-only-file persistence\n\
+                     \x20   --snapshot <path>   enable BGSAVE snapshots"
                 );
                 std::process::exit(0);
             }

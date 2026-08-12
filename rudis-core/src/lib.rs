@@ -5,10 +5,12 @@
 //! * [`command`] — typed commands parsed from RESP frames
 //! * [`store`] — thread-safe sharded in-memory storage with TTL support
 //! * [`pubsub`] — publish/subscribe over tokio broadcast channels
+//! * [`persistence`] — append-only file logging/replay and snapshots
 //! * [`error`] — error types
 
 pub mod command;
 pub mod error;
+pub mod persistence;
 pub mod pubsub;
 pub mod resp;
 pub mod store;

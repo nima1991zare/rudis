@@ -3,12 +3,14 @@
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
 use rudis_core::command::Command;
 use rudis_core::error::RudisError;
+use rudis_core::persistence::{self, Aof};
 use rudis_core::pubsub::PubSub;
 use rudis_core::resp::Frame;
 use rudis_core::store::Store;
@@ -28,11 +30,17 @@ const SWEEP_INTERVAL: Duration = Duration::from_millis(100);
 pub struct Config {
     /// Address to bind, e.g. `127.0.0.1:6379`. Use port 0 for tests.
     pub addr: String,
+    /// When set, every write command is appended here and the file is
+    /// replayed on startup.
+    pub aof_path: Option<PathBuf>,
+    /// When set, `BGSAVE` snapshots to this path; it is also loaded on
+    /// startup when no AOF exists.
+    pub snapshot_path: Option<PathBuf>,
 }
 
 impl Config {
     pub fn new(addr: impl Into<String>) -> Self {
-        Self { addr: addr.into() }
+        Self { addr: addr.into(), ..Default::default() }
     }
 }
 
@@ -40,6 +48,8 @@ impl Config {
 pub(crate) struct Shared {
     pub store: Arc<Store>,
     pub pubsub: Arc<PubSub>,
+    pub aof: Option<Arc<Aof>>,
+    pub snapshot_path: Option<PathBuf>,
 }
 
 /// A bound-but-not-yet-running rudis server.
@@ -49,13 +59,40 @@ pub struct Server {
 }
 
 impl Server {
-    /// Binds the listener and prepares shared state.
+    /// Binds the listener, restores persisted state, and prepares shared
+    /// state.
+    ///
+    /// Recovery precedence: if an AOF exists it is the full history and wins;
+    /// otherwise the snapshot (if any) is loaded.
     pub async fn bind(config: Config) -> Result<Server, RudisError> {
         let addr = if config.addr.is_empty() { "127.0.0.1:6379" } else { config.addr.as_str() };
         let listener = TcpListener::bind(addr).await?;
+        let store = Arc::new(Store::new());
+
+        let aof_exists = config.aof_path.as_deref().is_some_and(|p| p.exists());
+        if let Some(snapshot) = config.snapshot_path.as_deref() {
+            if snapshot.exists() && !aof_exists {
+                info!(path = %snapshot.display(), "loading snapshot");
+                persistence::replay_file(snapshot, &store).await?;
+            }
+        }
+
+        let aof = match &config.aof_path {
+            Some(path) => {
+                if path.exists() {
+                    info!(path = %path.display(), "replaying append-only file");
+                    persistence::replay_file(path, &store).await?;
+                }
+                Some(Arc::new(Aof::open(path.clone()).await?))
+            }
+            None => None,
+        };
+
         let shared = Arc::new(Shared {
-            store: Arc::new(Store::new()),
+            store,
             pubsub: Arc::new(PubSub::new()),
+            aof,
+            snapshot_path: config.snapshot_path,
         });
         Ok(Server { listener, shared })
     }
@@ -109,7 +146,12 @@ pub(crate) async fn handle_connection(
 ) -> Result<(), RudisError> {
     socket.set_nodelay(true)?;
     let mut conn = Connection::new(socket);
-    let handler = Handler::new(Arc::clone(&shared.store), Arc::clone(&shared.pubsub));
+    let handler = Handler::new(
+        Arc::clone(&shared.store),
+        Arc::clone(&shared.pubsub),
+        shared.aof.clone(),
+        shared.snapshot_path.clone(),
+    );
 
     while let Some(frame) = conn.read_frame().await? {
         let reply = match Command::from_frame(frame) {
