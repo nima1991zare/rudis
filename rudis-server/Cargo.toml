@@ -1,0 +1,18 @@
+[package]
+name = "rudis-server"
+description = "A Redis-compatible in-memory key-value store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rudis-server"
+path = "src/main.rs"
+
+[dependencies]
+rudis-core = { path = "../rudis-core" }
+bytes.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

@@ -1,0 +1,12 @@
+[package]
+name = "rudis-core"
+description = "Core library for rudis: RESP2 protocol, storage engine, pub/sub, persistence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytes.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
