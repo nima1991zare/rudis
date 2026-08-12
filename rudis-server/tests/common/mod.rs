@@ -1,5 +1,6 @@
 //! Shared helpers for integration tests: spawn a real server on an ephemeral
 //! port and exchange RESP frames over a plain TCP socket.
+#![allow(dead_code)] // each test binary uses a different subset of helpers
 
 use std::net::SocketAddr;
 

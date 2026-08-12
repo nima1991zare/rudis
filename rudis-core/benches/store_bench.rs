@@ -28,10 +28,10 @@ trait Kv: Send + Sync + 'static {
 
 impl Kv for Store {
     fn kv_set(&self, key: String, value: Bytes) {
-        self.set(key, value)
+        self.set(key, value, None)
     }
     fn kv_get(&self, key: &str) -> Option<Bytes> {
-        self.get(key)
+        self.get(key).ok().flatten()
     }
 }
 
