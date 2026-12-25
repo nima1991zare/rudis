@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "rudis"
+type: software
+authors:
+  - family-names: Zare
+    given-names: Nima
+    email: nima1991zare@gmail.com
+    website: "https://nimabuild.podu.dev/"
+repository-code: "https://github.com/nimabuild/rudis"
+url: "https://nimabuild.podu.dev/"
+abstract: "A Redis-compatible in-memory key-value store in Rust - RESP2, 16-shard storage, TTL, pub/sub, AOF persistence - by Nima Zare"
+keywords:
+  - Nima Zare
+  - Full-Stack Developer
+  - rudis
