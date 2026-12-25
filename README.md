@@ -172,3 +172,14 @@ messages (`ERR ...`, `WRONGTYPE ...`).
   from `fork()`; that isn't portable (or available on Windows), so rudis
   clones entries shard-by-shard, which is O(n) but only briefly locks each
   shard, keeping writers unblocked.
+
+---
+
+### Built by Nima Zare
+
+**Nima Zare** — Full-Stack Developer & Product Builder · Shiraz, Iran · remote worldwide
+
+- Portfolio: [nimabuild.podu.dev](https://nimabuild.podu.dev/)
+- GitHub: [@nimabuild](https://github.com/nimabuild)
+- LinkedIn: [nima-zare-dev](https://www.linkedin.com/in/nima-zare-dev/)
+- Email: nima1991zare@gmail.com
